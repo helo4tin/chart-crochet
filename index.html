@@ -290,6 +290,115 @@
       line-height: 1.7;
     }
 
+    /* Pattern Rich Color Editor */
+    .pattern-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+    }
+
+    .pattern-toolbar-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-right: 2px;
+    }
+
+    .color-swatch {
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px rgba(54, 47, 42, 0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .color-swatch:hover {
+      transform: scale(1.15);
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .form-group label.color-picker-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      margin-bottom: 0;
+    }
+
+    .form-group label.color-picker-wrap:hover {
+      background: var(--surface-soft);
+    }
+
+    .color-picker-wrap input[type="color"] {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .toolbar-reset-btn {
+      padding: 4px 9px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    .pattern-toolbar-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+
+    .chart-editor {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      min-height: 220px;
+      max-height: 360px;
+      overflow-y: auto;
+      line-height: 1.7;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+      background: var(--surface);
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      outline: none;
+    }
+
+    .chart-editor:focus {
+      border-color: var(--accent);
+    }
+
+    .chart-editor:empty::before {
+      content: attr(data-placeholder);
+      color: var(--text-muted);
+      pointer-events: none;
+      display: block;
+    }
+
+    .chart-line.checked .chart-color {
+      opacity: 0.55;
+    }
+
     /* Viewer Mode */
     .viewer-top {
       display: grid;
@@ -602,10 +711,29 @@ body.public-mode .btn-danger {
 
       <div class="form-group">
         <label>Nội dung Chart (Đồng bộ font chữ)</label>
-        <textarea id="fPattern" class="chart-input" placeholder="Mẹo định dạng:
+        <div class="pattern-toolbar">
+          <span class="pattern-toolbar-label">Màu chữ:</span>
+          <button type="button" class="color-swatch" style="background:#d63333" title="Đỏ" onmousedown="event.preventDefault()" onclick="applyPatternColor('#d63333')"></button>
+          <button type="button" class="color-swatch" style="background:#d95f02" title="Cam" onmousedown="event.preventDefault()" onclick="applyPatternColor('#d95f02')"></button>
+          <button type="button" class="color-swatch" style="background:#b57c00" title="Vàng đậm" onmousedown="event.preventDefault()" onclick="applyPatternColor('#b57c00')"></button>
+          <button type="button" class="color-swatch" style="background:#2b8a3e" title="Xanh lá" onmousedown="event.preventDefault()" onclick="applyPatternColor('#2b8a3e')"></button>
+          <button type="button" class="color-swatch" style="background:#0b7285" title="Xanh ngọc" onmousedown="event.preventDefault()" onclick="applyPatternColor('#0b7285')"></button>
+          <button type="button" class="color-swatch" style="background:#1c7ed6" title="Xanh dương" onmousedown="event.preventDefault()" onclick="applyPatternColor('#1c7ed6')"></button>
+          <button type="button" class="color-swatch" style="background:#7048e8" title="Tím" onmousedown="event.preventDefault()" onclick="applyPatternColor('#7048e8')"></button>
+          <button type="button" class="color-swatch" style="background:#c2255c" title="Hồng đậm" onmousedown="event.preventDefault()" onclick="applyPatternColor('#c2255c')"></button>
+          <button type="button" class="color-swatch" style="background:#795033" title="Nâu" onmousedown="event.preventDefault()" onclick="applyPatternColor('#795033')"></button>
+          <label class="color-picker-wrap" title="Chọn màu tùy ý" onmousedown="savePatternSelection()">
+            🎨 Khác
+            <input type="color" id="customTextColor" value="#d63333" onchange="applyPatternColor(this.value)" />
+          </label>
+          <button type="button" class="toolbar-reset-btn" title="Đưa chữ đã chọn về màu mặc định" onmousedown="event.preventDefault()" onclick="clearPatternColor()">↺ Xóa màu</button>
+          <span class="pattern-toolbar-hint" id="colorToolbarHint">Bôi đen chữ rồi chọn màu</span>
+        </div>
+        <div id="fPattern" class="chart-editor" contenteditable="true" spellcheck="false" data-placeholder="Mẹo định dạng:
 - Bắt đầu bằng # : Tiêu đề lớn
 - Kết thúc bằng : : Phần xổ xuống (thu gọn/mở rộng)
 - Bắt đầu bằng ## : Tiêu đề phụ (chữ to và đậm hơn dòng thường, không có ô tích)
+- Bôi đen đoạn chữ rồi chọn màu ở thanh phía trên để đổi màu chữ
 
 Ví dụ:
 # Chậu hoa mặt cười
@@ -617,7 +745,7 @@ H3: (X, V) x 6 (18)
 
 PHẦN HOA (x2):
 H1: MR 5X (5)
-H2: (ch2, 2F, ch2, slst) x 5"></textarea>
+H2: (ch2, 2F, ch2, slst) x 5"></div>
       </div>
 
       <div class="form-group">
@@ -708,6 +836,236 @@ H2: (ch2, 2F, ch2, slst) x 5"></textarea>
   function escapeHtml(str = '') {
     return str.replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
   }
+
+  const DEFAULT_TEXT_COLOR = '#362f2a';
+  let savedPatternRange = null;
+
+  function normalizeColorToHex(raw) {
+    if (!raw) return undefined;
+    const val = raw.trim().toLowerCase();
+    if (!val || val === 'inherit' || val === 'initial' || val === 'unset' || val === 'currentcolor') return undefined;
+    let hex = null;
+    if (/^#[0-9a-f]{6}$/.test(val)) {
+      hex = val;
+    } else if (/^#[0-9a-f]{3}$/.test(val)) {
+      hex = '#' + val[1] + val[1] + val[2] + val[2] + val[3] + val[3];
+    } else {
+      const m = val.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+      if (m) {
+        const toHex = n => Math.max(0, Math.min(255, parseInt(n, 10))).toString(16).padStart(2, '0');
+        hex = '#' + toHex(m[1]) + toHex(m[2]) + toHex(m[3]);
+      }
+    }
+    if (!hex) return undefined;
+    return hex === DEFAULT_TEXT_COLOR ? null : hex;
+  }
+
+  function extractElementColor(el) {
+    if (!el || el.nodeType !== Node.ELEMENT_NODE) return undefined;
+    const inlineColor = el.style && el.style.color ? el.style.color : el.getAttribute('color');
+    return normalizeColorToHex(inlineColor);
+  }
+
+  function stripColorTags(str = '') {
+    return str.replace(/\[c:#[0-9a-fA-F]{6}\]/g, '').replace(/\[\/c\]/g, '');
+  }
+
+  function renderFormattedText(str = '') {
+    return escapeHtml(str).replace(
+      /\[c:(#[0-9a-fA-F]{6})\]([\s\S]*?)\[\/c\]/g,
+      '<span class="chart-color" style="color:$1">$2</span>'
+    );
+  }
+
+  function setPatternEditorValue(text = '') {
+    const editor = document.getElementById('fPattern');
+    if (!text) {
+      editor.innerHTML = '';
+      return;
+    }
+    const lines = text.replace(/\r\n?/g, '\n').split('\n');
+    editor.innerHTML = lines.map(line =>
+      `<div>${line ? renderFormattedText(line) : '<br>'}</div>`
+    ).join('');
+  }
+
+  function getPatternEditorValue() {
+    const editor = document.getElementById('fPattern');
+    const BLOCK_TAGS = new Set(['DIV', 'P', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'PRE']);
+    const lines = [[]];
+    let prevWasBlock = false;
+
+    const pushNewLine = () => {
+      lines.push([]);
+    };
+
+    const pushText = (rawText, color) => {
+      const clean = rawText.replace(/\u00a0/g, ' ');
+      const parts = clean.split(/\r?\n/);
+      parts.forEach((part, idx) => {
+        if (idx > 0) pushNewLine();
+        if (!part) return;
+        const curLine = lines[lines.length - 1];
+        const last = curLine[curLine.length - 1];
+        if (last && last.color === color) {
+          last.text += part;
+        } else {
+          curLine.push({ text: part, color });
+        }
+      });
+    };
+
+    const hasFollowingMeaningfulSibling = (node) => {
+      let sib = node.nextSibling;
+      while (sib) {
+        if (sib.nodeType === Node.TEXT_NODE && sib.nodeValue !== '') return true;
+        if (sib.nodeType === Node.ELEMENT_NODE) return true;
+        sib = sib.nextSibling;
+      }
+      return false;
+    };
+
+    const walk = (node, inheritedColor, parentIsBlock) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (!node.nodeValue) return;
+        if (prevWasBlock) {
+          pushNewLine();
+          prevWasBlock = false;
+        }
+        pushText(node.nodeValue, inheritedColor);
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+      const tag = node.tagName.toUpperCase();
+      if (tag === 'BR') {
+        if (parentIsBlock && !hasFollowingMeaningfulSibling(node)) {
+          return;
+        }
+        if (!parentIsBlock && !hasFollowingMeaningfulSibling(node) && lines.length === 1 && lines[0].length === 0) {
+          return;
+        }
+        pushNewLine();
+        prevWasBlock = false;
+        return;
+      }
+
+      const ownColor = extractElementColor(node);
+      const nextColor = ownColor !== undefined ? ownColor : inheritedColor;
+
+      if (BLOCK_TAGS.has(tag)) {
+        const curLineHasContent = lines[lines.length - 1].length > 0;
+        if (curLineHasContent || prevWasBlock) {
+          pushNewLine();
+        }
+        prevWasBlock = false;
+        for (const child of node.childNodes) {
+          walk(child, nextColor, true);
+        }
+        prevWasBlock = true;
+      } else {
+        if (prevWasBlock) {
+          pushNewLine();
+          prevWasBlock = false;
+        }
+        for (const child of node.childNodes) {
+          walk(child, nextColor, parentIsBlock);
+        }
+      }
+    };
+
+    for (const child of editor.childNodes) {
+      walk(child, null, false);
+    }
+
+    return lines.map(lineTokens =>
+      lineTokens.map(tok => tok.color ? `[c:${tok.color}]${tok.text}[/c]` : tok.text).join('')
+    ).join('\n');
+  }
+
+  function savePatternSelection() {
+    const editor = document.getElementById('fPattern');
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) {
+      const range = sel.getRangeAt(0);
+      if (editor.contains(range.commonAncestorContainer)) {
+        savedPatternRange = range.cloneRange();
+      }
+    }
+  }
+
+  function restorePatternSelection() {
+    const editor = document.getElementById('fPattern');
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+      return sel.getRangeAt(0);
+    }
+    if (savedPatternRange && editor.contains(savedPatternRange.commonAncestorContainer)) {
+      editor.focus();
+      sel.removeAllRanges();
+      sel.addRange(savedPatternRange);
+      return savedPatternRange;
+    }
+    return null;
+  }
+
+  function showColorToolbarHint(msg, isAlert = false) {
+    const hint = document.getElementById('colorToolbarHint');
+    if (!hint) return;
+    hint.textContent = msg;
+    hint.style.color = isAlert ? 'var(--accent)' : 'var(--text-muted)';
+  }
+
+  function applyPatternColor(hexColor) {
+    const editor = document.getElementById('fPattern');
+    const range = restorePatternSelection();
+    if (!range) {
+      showColorToolbarHint('Hãy bôi đen đoạn chữ trong ô Nội dung Chart trước!', true);
+      return;
+    }
+    editor.focus();
+    try { document.execCommand('styleWithCSS', false, true); } catch {}
+    document.execCommand('foreColor', false, hexColor);
+    savePatternSelection();
+    showColorToolbarHint('Bôi đen chữ rồi chọn màu');
+  }
+
+  function clearPatternColor() {
+    const editor = document.getElementById('fPattern');
+    const range = restorePatternSelection();
+    if (!range) {
+      showColorToolbarHint('Hãy bôi đen đoạn chữ cần xóa màu trước!', true);
+      return;
+    }
+    editor.focus();
+    try { document.execCommand('styleWithCSS', false, true); } catch {}
+    document.execCommand('foreColor', false, DEFAULT_TEXT_COLOR);
+    savePatternSelection();
+    showColorToolbarHint('Đã đưa về màu mặc định');
+  }
+
+  (function initPatternEditorEvents() {
+    const editor = document.getElementById('fPattern');
+    if (!editor) return;
+    editor.addEventListener('mouseup', savePatternSelection);
+    editor.addEventListener('keyup', savePatternSelection);
+    editor.addEventListener('input', () => {
+      if (editor.innerHTML === '<br>' || editor.innerHTML === '<div><br></div>') {
+        if (!editor.textContent) editor.innerHTML = '';
+      }
+      savePatternSelection();
+    });
+    editor.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+      if (!text) return;
+      document.execCommand('insertText', false, text.replace(/\r\n?/g, '\n'));
+      savePatternSelection();
+    });
+    document.addEventListener('selectionchange', () => {
+      if (document.activeElement === editor) savePatternSelection();
+    });
+  })();
   function linkify(text = '') {
   return escapeHtml(text).replace(
     /(https?:\/\/[^\s]+)/g,
@@ -797,7 +1155,9 @@ H2: (ch2, 2F, ch2, slst) x 5"></textarea>
     document.getElementById('fStatus').value = chart ? chart.status : 'todo';
     document.getElementById('fHook').value = chart ? (chart.hook || '') : '';
     document.getElementById('fYarn').value = chart ? (chart.yarn || '') : '';
-    document.getElementById('fPattern').value = chart ? (chart.patternText || '') : '';
+    setPatternEditorValue(chart ? (chart.patternText || '') : '');
+    savedPatternRange = null;
+    showColorToolbarHint('Bôi đen chữ rồi chọn màu');
     document.getElementById('fHideCheckboxes').checked = Boolean(chart?.hideCheckboxes);
     document.getElementById('fNotes').value = chart ? (chart.notes || '') : '';
     document.getElementById('fCover').value = '';
@@ -868,7 +1228,7 @@ function removeEditingRef(idx) {
       yarn: document.getElementById('fYarn').value.trim(),
       coverImage,
       refFiles,
-      patternText: document.getElementById('fPattern').value,
+      patternText: getPatternEditorValue(),
       hideCheckboxes: document.getElementById('fHideCheckboxes').checked,
       notes: document.getElementById('fNotes').value.trim(),
       checkedLines: existing ? (existing.checkedLines || []) : [],
@@ -903,27 +1263,32 @@ function removeEditingRef(idx) {
 
     lines.forEach((line, idx) => {
       const trimmed = line.trim();
-      if (!trimmed) {
+      const plainTrimmed = stripColorTags(trimmed).trim();
+      if (!plainTrimmed) {
         chartHtml += '<div style="height:8px"></div>';
         return;
       }
-      if (trimmed.startsWith('##')) {
-       chartHtml += `<div class="chart-subtitle">${escapeHtml(trimmed.replace(/^##+\s*/, ''))}</div>`;
-     } else if (trimmed.startsWith('#')) {
+      if (plainTrimmed.startsWith('##')) {
+       const subContent = trimmed.replace(/^((?:\[c:#[0-9a-fA-F]{6}\])*)\s*##+\s*/, '$1');
+       chartHtml += `<div class="chart-subtitle">${renderFormattedText(subContent)}</div>`;
+     } else if (plainTrimmed.startsWith('#')) {
        if (inSection) {
          chartHtml += '</details>';
          inSection = false;
        }
-       chartHtml += `<div class="chart-main-title">${escapeHtml(trimmed.replace(/^#+\s*/, '').replace(/:$/, ''))}</div>`;
-     } else if (trimmed.endsWith(':')) {
+       const mainContent = trimmed
+         .replace(/^((?:\[c:#[0-9a-fA-F]{6}\])*)\s*#+\s*/, '$1')
+         .replace(/:(\s*(?:\[\/c\])*)$/, '$1');
+       chartHtml += `<div class="chart-main-title">${renderFormattedText(mainContent)}</div>`;
+     } else if (plainTrimmed.endsWith(':')) {
        if (inSection) chartHtml += '</details>';
        const isCollapsed = collapsedSet.has(sectionIdx);
        chartHtml += `<details class="chart-section" ${isCollapsed ? '' : 'open'} ontoggle="toggleSection(${sectionIdx}, this.open)">`;
-       chartHtml += `<summary class="chart-section-title">${escapeHtml(trimmed)}</summary>`;
+       chartHtml += `<summary class="chart-section-title">${renderFormattedText(trimmed)}</summary>`;
        inSection = true;
        sectionIdx++;
-      } else if (/^https?:\/\/\S+$/i.test(trimmed)) {
-        const safeUrl = escapeHtml(trimmed);
+      } else if (/^https?:\/\/\S+$/i.test(plainTrimmed)) {
+        const safeUrl = escapeHtml(plainTrimmed);
         chartHtml += `
          <div class="chart-link-line">
          🔗 <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeUrl}</a>
@@ -932,7 +1297,7 @@ function removeEditingRef(idx) {
       } else if (hideChecks) {
         chartHtml += `
           <div class="chart-line plain-line">
-            <span>${escapeHtml(trimmed)}</span>
+            <span>${renderFormattedText(trimmed)}</span>
           </div>
         `;
       } else {
@@ -940,7 +1305,7 @@ function removeEditingRef(idx) {
         chartHtml += `
           <div class="chart-line ${isChecked ? 'checked' : ''}" onclick="toggleLine(${idx})">
             <span class="chart-check">${isChecked ? '✓' : ''}</span>
-            <span>${escapeHtml(trimmed)}</span>
+            <span>${renderFormattedText(trimmed)}</span>
           </div>
         `;
       }
@@ -1101,7 +1466,6 @@ if (c.coverImage) {
   }
 
   const statusEl = document.getElementById('ocrStatus');
-  const patternEl = document.getElementById('fPattern');
   statusEl.textContent = `⏳ Đang khởi tạo bộ đọc tiếng Việt (0/${imageFiles.length})...`;
 
   try {
@@ -1118,8 +1482,8 @@ if (c.coverImage) {
     await worker.terminate();
 
     if (results.length) {
-      const existing = patternEl.value.trim();
-      patternEl.value = (existing ? existing + '\n\n' : '') + results.join('\n\n');
+      const existing = getPatternEditorValue().trim();
+      setPatternEditorValue((existing ? existing + '\n\n' : '') + results.join('\n\n'));
     }
     statusEl.textContent = `✅ Đã chuyển đổi xong ${imageFiles.length} ảnh! Bạn hãy kiểm tra lại chữ nếu cần.`;
   } catch (err) {
