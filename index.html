@@ -1048,6 +1048,7 @@ H2: (ch2, 2F, ch2, slst) x 5"></div>
     token: ''
   };
   let lastChartsSha = null;
+  let lastSyncedJson = null;
   let lastSyncAt = null;
   let ghQueue = Promise.resolve();
   let progressSyncTimer = null;
@@ -1239,6 +1240,7 @@ H2: (ch2, 2F, ch2, slst) x 5"></div>
     lastChartsSha = file.sha;
     lastSyncAt = Date.now();
     allCharts = parsed.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    lastSyncedJson = JSON.stringify(allCharts);
     await dbReplaceAll(allCharts);
     renderGrid();
     if (currentChartId && document.getElementById('viewModal').classList.contains('open')) {
@@ -1250,15 +1252,21 @@ H2: (ch2, 2F, ch2, slst) x 5"></div>
     return true;
   }
 
-  async function pushChartsToGitHub(commitMessage = 'Cập nhật charts.json', { silent = false } = {}) {
+  async function pushChartsToGitHub(commitMessage = 'Cập nhật charts.json', { silent = false, force = false } = {}) {
     if (!isGitHubConfigured()) return false;
     const cfg = loadGitHubConfig();
     return enqueueGitHubTask(async () => {
-      if (!silent) showToast('⏳ Đang đồng bộ lên GitHub...', 'info', 0);
       const sorted = [...allCharts].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-      const b64 = utf8ToBase64(JSON.stringify(sorted));
+      const jsonStr = JSON.stringify(sorted);
+      if (!force && lastSyncedJson !== null && jsonStr === lastSyncedJson) {
+        if (!silent) showToast('✅ Dữ liệu đã đồng bộ sẵn với GitHub!', 'success');
+        return false;
+      }
+      if (!silent) showToast('⏳ Đang đồng bộ lên GitHub...', 'info', 0);
+      const b64 = utf8ToBase64(jsonStr);
       const newSha = await ghPutFile(cfg.path, b64, commitMessage, lastChartsSha, cfg);
       lastChartsSha = newSha;
+      lastSyncedJson = jsonStr;
       lastSyncAt = Date.now();
       updateGitHubUI();
       if (!silent) showToast('✅ Đã đồng bộ lên GitHub!', 'success');
@@ -1271,7 +1279,9 @@ H2: (ch2, 2F, ch2, slst) x 5"></div>
     clearTimeout(progressSyncTimer);
     progressSyncTimer = setTimeout(() => {
       pushChartsToGitHub(`Cập nhật tiến độ: ${chartTitle || 'chart'}`, { silent: true })
-        .then(() => showToast('☁ Đã tự lưu tiến độ móc lên GitHub', 'success', 2000))
+        .then((pushed) => {
+          if (pushed) showToast('☁ Đã tự lưu tiến độ móc lên GitHub', 'success', 2000);
+        })
         .catch(err => showToast(`❌ Lỗi đồng bộ tiến độ: ${err.message}`, 'error', 4500));
     }, 2500);
   }
@@ -1395,6 +1405,7 @@ H2: (ch2, 2F, ch2, slst) x 5"></div>
       const localBefore = [...allCharts];
       saveGitHubConfig(cfg);
       lastChartsSha = null;
+      lastSyncedJson = null;
       updateGitHubUI();
 
       // Kiểm tra dữ liệu trên GitHub và gộp thông minh lần đầu nếu máy offline đang có chart mới hơn
@@ -1426,11 +1437,13 @@ H2: (ch2, 2F, ch2, slst) x 5"></div>
           showToast(`✅ Đã kết nối & tự gộp ${allCharts.length} chart lên GitHub!`, 'success', 4000);
         } else {
           lastSyncAt = Date.now();
+          lastSyncedJson = JSON.stringify(allCharts);
           showToast(`✅ Đã kết nối & tải ${allCharts.length} chart từ GitHub!`, 'success', 3500);
         }
       } else if (remoteFile.exists) {
         lastSyncAt = Date.now();
         allCharts = remoteCharts.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        lastSyncedJson = JSON.stringify(allCharts);
         await dbReplaceAll(allCharts);
         renderGrid();
         showToast(`✅ Đã kết nối & tải ${allCharts.length} chart từ GitHub!`, 'success', 3500);
@@ -1460,7 +1473,7 @@ H2: (ch2, 2F, ch2, slst) x 5"></div>
 
   async function manualPushToGitHub() {
     try {
-      await pushChartsToGitHub('Đồng bộ thủ công charts.json', { silent: false });
+      await pushChartsToGitHub('Đồng bộ thủ công charts.json', { silent: false, force: true });
       closeModal('githubModal');
     } catch (err) {
       showToast(`❌ Lỗi đẩy lên GitHub: ${err.message}`, 'error', 5000);
@@ -1473,6 +1486,7 @@ H2: (ch2, 2F, ch2, slst) x 5"></div>
     cfg.token = '';
     saveGitHubConfig(cfg);
     lastChartsSha = null;
+    lastSyncedJson = null;
     lastSyncAt = null;
     updateGitHubUI();
     closeModal('githubModal');
@@ -2055,8 +2069,11 @@ if (c.coverImage) {
   const c = allCharts.find(item => item.id === currentChartId);
   if (!c) return;
   const set = new Set(c.collapsedSections || []);
-  if (isOpen) set.delete(secIdx);
-  else set.add(secIdx);
+  const wasCollapsed = set.has(secIdx);
+  const shouldBeCollapsed = !isOpen;
+  if (wasCollapsed === shouldBeCollapsed) return;
+  if (shouldBeCollapsed) set.add(secIdx);
+  else set.delete(secIdx);
   c.collapsedSections = Array.from(set);
   await dbPut(c);
   scheduleProgressSync(c.title);
@@ -2075,7 +2092,7 @@ if (c.coverImage) {
 
   async function resetChecks() {
     const c = allCharts.find(item => item.id === currentChartId);
-    if (!c) return;
+    if (!c || !c.checkedLines || !c.checkedLines.length) return;
     c.checkedLines = [];
     await dbPut(c);
     openViewModal(currentChartId);
