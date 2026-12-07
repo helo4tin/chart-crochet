@@ -59,10 +59,123 @@
 
     .brand span { color: var(--accent); }
 
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .github-sync-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
     .header-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+    }
+
+    .btn-sync-connected {
+      background: #e9f5ee;
+      color: var(--success);
+      border-color: #bddcc8;
+    }
+
+    .btn-sync-connected:hover {
+      background: #dbf0e4;
+    }
+
+    .sync-toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 250;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #fff;
+      background: #362f2a;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+      max-width: 360px;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .sync-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sync-toast.toast-success { background: var(--success); }
+    .sync-toast.toast-error { background: var(--danger); }
+    .sync-toast.toast-info { background: #362f2a; }
+
+    .gh-status-box {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+    }
+
+    .gh-status-box.connected {
+      background: #eef7f1;
+      border-color: #c2decb;
+      color: #2c5a3b;
+    }
+
+    .gh-guide {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #fcfaf7;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+
+    .gh-guide summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--accent);
+      user-select: none;
+    }
+
+    .gh-guide ol {
+      margin: 10px 0 4px 18px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .gh-guide a {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .gh-manual-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .token-input-wrap {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .token-input-wrap input {
+      flex: 1;
     }
 
     /* Buttons */
@@ -611,11 +724,17 @@ body.public-mode .btn-danger {
 
 <header>
   <div class="brand">🧶 Chart sưu tầm<span>Zet Zet</span></div>
-  <div class="header-actions">
-    <button onclick="exportData()">⬇ Sao lưu (.json)</button>
-    <button onclick="document.getElementById('importFile').click()">⬆ Khôi phục</button>
-    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
-    <button class="btn-primary" onclick="openFormModal()">+ Thêm Chart Mới</button>
+  <div class="header-right">
+    <div class="github-sync-bar">
+      <button id="ghPullBtn" style="display:none;" onclick="manualPullFromGitHub()" title="Tải dữ liệu mới nhất từ GitHub">🔄 Tải mới</button>
+      <button id="ghConfigBtn" onclick="openGitHubModal()" title="Cài đặt đồng bộ trực tiếp với GitHub">☁ Đồng bộ GitHub</button>
+    </div>
+    <div class="header-actions">
+      <button onclick="exportData()">⬇ Sao lưu (.json)</button>
+      <button onclick="document.getElementById('importFile').click()">⬆ Khôi phục</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+      <button class="btn-primary" onclick="openFormModal()">+ Thêm Chart Mới</button>
+    </div>
   </div>
 </header>
 
@@ -757,7 +876,74 @@ H2: (ch2, 2F, ch2, slst) x 5"></div>
     </div>
     <div class="modal-footer">
       <button onclick="closeModal('formModal')">Hủy</button>
-      <button class="btn-primary" onclick="saveChart()">Lưu Chart</button>
+      <button id="saveChartBtn" class="btn-primary" onclick="saveChart()">Lưu Chart</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Cài đặt Đồng bộ GitHub -->
+<div id="githubModal" class="modal-backdrop">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <h3>☁ Đồng bộ trực tiếp với GitHub</h3>
+      <button onclick="closeModal('githubModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="ghModalStatus" class="gh-status-box">
+        Chưa kết nối GitHub. Nhập GitHub Token 1 lần để tự động đồng bộ chart &amp; ảnh giữa máy công ty, máy ở nhà và điện thoại.
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Tài khoản GitHub (Owner)</label>
+          <input type="text" id="ghOwner" placeholder="helo4tin" />
+        </div>
+        <div class="form-group">
+          <label>Tên kho lưu trữ (Repo)</label>
+          <input type="text" id="ghRepo" placeholder="chart-crochet" />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nhánh (Branch)</label>
+          <input type="text" id="ghBranch" placeholder="main" />
+        </div>
+        <div class="form-group">
+          <label>File dữ liệu JSON</label>
+          <input type="text" id="ghPath" placeholder="charts.json" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>GitHub Personal Access Token *</label>
+        <div class="token-input-wrap">
+          <input type="password" id="ghToken" placeholder="github_pat_... hoặc ghp_..." autocomplete="off" />
+          <button type="button" onclick="toggleTokenVisibility()" title="Hiện / Ẩn Token">👁</button>
+        </div>
+        <div class="hint">Token chỉ lưu trên trình duyệt của bạn (localStorage), không bao giờ bị đẩy lên GitHub.</div>
+      </div>
+
+      <details class="gh-guide">
+        <summary>❓ Hướng dẫn tạo GitHub Token (chỉ làm 1 lần, mất ~1 phút)</summary>
+        <ol>
+          <li>Mở trang tạo token: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">github.com/settings/personal-access-tokens/new</a></li>
+          <li>Đặt <strong>Token name</strong> bất kỳ (VD: <code>Chart Crochet</code>) và chọn thời hạn (<strong>Expiration</strong>).</li>
+          <li>Ở mục <strong>Repository access</strong>, chọn <strong>Only select repositories</strong> → chọn <code>helo4tin/chart-crochet</code>.</li>
+          <li>Ở mục <strong>Permissions → Repository permissions → Contents</strong>, chọn <strong>Read and write</strong>.</li>
+          <li>Bấm <strong>Generate token</strong>, copy mã hiện ra rồi dán vào ô Token phía trên và bấm <strong>Kiểm tra &amp; Lưu kết nối</strong>.</li>
+        </ol>
+      </details>
+
+      <div id="ghManualActions" class="gh-manual-actions" style="display:none;">
+        <button type="button" onclick="manualPullFromGitHub(true)">⬇ Tải từ GitHub về</button>
+        <button type="button" onclick="manualPushToGitHub()">⬆ Đẩy dữ liệu máy này lên GitHub</button>
+        <button type="button" class="btn-danger" onclick="disconnectGitHub()" style="margin-left:auto;">🔌 Ngắt kết nối</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('githubModal')">Đóng</button>
+      <button id="ghConnectBtn" class="btn-primary" onclick="connectGitHub()">Kiểm tra &amp; Lưu kết nối</button>
     </div>
   </div>
 </div>
@@ -777,6 +963,8 @@ H2: (ch2, 2F, ch2, slst) x 5"></div>
   </div>
   <div id="floatingCover" class="floating-cover"></div>
 </div>
+
+<div id="syncToast" class="sync-toast"></div>
 
 <script>
   const DB_NAME = 'CrochetStudioDB';
@@ -811,10 +999,11 @@ H2: (ch2, 2F, ch2, slst) x 5"></div>
   }
 
   function dbGetAll() {
+    if (!db) return Promise.resolve([...allCharts].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)));
     return new Promise((resolve) => {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const req = tx.objectStore(STORE_NAME).getAll();
-      req.onsuccess = () => resolve(req.result.sort((a, b) => b.updatedAt - a.updatedAt));
+      req.onsuccess = () => resolve(req.result.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)));
     });
   }
 
@@ -828,11 +1017,466 @@ H2: (ch2, 2F, ch2, slst) x 5"></div>
   }
 
   function dbDelete(id) {
+    if (!db) return Promise.resolve();
     return new Promise((resolve) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       tx.objectStore(STORE_NAME).delete(id);
       tx.oncomplete = () => resolve();
     });
+  }
+
+  function dbReplaceAll(items) {
+    if (!db) return Promise.resolve();
+    return new Promise((resolve) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.clear();
+      for (const item of items) {
+        if (item && item.id) store.put(item);
+      }
+      tx.oncomplete = () => resolve();
+    });
+  }
+
+  // ===== ĐỒNG BỘ TRỰC TIẾP VỚI GITHUB =====
+  const GH_STORAGE_KEY = 'crochet_github_sync_v1';
+  const GH_DEFAULTS = {
+    owner: 'helo4tin',
+    repo: 'chart-crochet',
+    branch: 'main',
+    path: 'charts.json',
+    token: ''
+  };
+  let lastChartsSha = null;
+  let lastSyncAt = null;
+  let ghQueue = Promise.resolve();
+  let progressSyncTimer = null;
+  let toastTimer = null;
+  const localPreviewMap = {};
+
+  function loadGitHubConfig() {
+    try {
+      const raw = localStorage.getItem(GH_STORAGE_KEY);
+      if (!raw) return { ...GH_DEFAULTS };
+      return { ...GH_DEFAULTS, ...JSON.parse(raw) };
+    } catch {
+      return { ...GH_DEFAULTS };
+    }
+  }
+
+  function saveGitHubConfig(cfg) {
+    try {
+      localStorage.setItem(GH_STORAGE_KEY, JSON.stringify(cfg));
+    } catch {}
+  }
+
+  function isGitHubConfigured() {
+    const cfg = loadGitHubConfig();
+    return Boolean(cfg.owner && cfg.repo && cfg.branch && cfg.path && cfg.token);
+  }
+
+  function showToast(msg, type = 'info', duration = 3200) {
+    const el = document.getElementById('syncToast');
+    if (!el) return;
+    clearTimeout(toastTimer);
+    el.textContent = msg;
+    el.className = `sync-toast toast-${type} show`;
+    if (duration > 0) {
+      toastTimer = setTimeout(() => {
+        el.classList.remove('show');
+      }, duration);
+    }
+  }
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binary);
+  }
+
+  function base64ToUtf8(b64) {
+    const clean = b64.replace(/\s/g, '');
+    const binary = atob(clean);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
+  function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binary);
+  }
+
+  function ghEncodePath(path) {
+    return path.split('/').map(seg => encodeURIComponent(seg)).join('/');
+  }
+
+  async function ghFetchJson(url, options = {}, overrideToken = null) {
+    const cfg = loadGitHubConfig();
+    const token = overrideToken !== null ? overrideToken : cfg.token;
+    const headers = {
+      'Accept': 'application/vnd.github+json',
+      ...(options.headers || {})
+    };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(url, {
+      ...options,
+      cache: 'no-store',
+      headers
+    });
+
+    if (res.status === 404) {
+      const err = new Error('Không tìm thấy kho lưu trữ hoặc file trên GitHub.');
+      err.status = 404;
+      throw err;
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      let msg = data.message || `Lỗi HTTP ${res.status}`;
+      if (res.status === 401) msg = 'Token không hợp lệ hoặc đã hết hạn.';
+      else if (res.status === 403) msg = 'Token chưa có quyền ghi (hãy bật Contents: Read and write).';
+      else if (res.status === 409) msg = 'Xung đột phiên bản dữ liệu (409).';
+      const err = new Error(msg);
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  async function ghGetFile(path, cfgOverride = null) {
+    const cfg = cfgOverride || loadGitHubConfig();
+    const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${ghEncodePath(path)}?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`;
+    try {
+      const data = await ghFetchJson(url, {}, cfg.token);
+      let contentBase64 = data.content ? data.content.replace(/\s/g, '') : '';
+      if (!contentBase64 && data.sha) {
+        const blobUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/git/blobs/${data.sha}?_t=${Date.now()}`;
+        const blobData = await ghFetchJson(blobUrl, {}, cfg.token);
+        contentBase64 = (blobData.content || '').replace(/\s/g, '');
+      }
+      return { exists: true, sha: data.sha, contentBase64 };
+    } catch (err) {
+      if (err.status === 404) return { exists: false, sha: null, contentBase64: '' };
+      throw err;
+    }
+  }
+
+  async function ghPutFile(path, contentBase64, message, knownSha = null, cfgOverride = null) {
+    const cfg = cfgOverride || loadGitHubConfig();
+    const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${ghEncodePath(path)}`;
+
+    const attempt = async (shaToUse) => {
+      const body = {
+        message,
+        content: contentBase64,
+        branch: cfg.branch
+      };
+      if (shaToUse) body.sha = shaToUse;
+      return ghFetchJson(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }, cfg.token);
+    };
+
+    let sha = knownSha;
+    if (sha === null) {
+      const current = await ghGetFile(path, cfg);
+      sha = current.exists ? current.sha : undefined;
+    }
+
+    try {
+      const res = await attempt(sha);
+      return res.content?.sha || null;
+    } catch (err) {
+      if (err.status === 409) {
+        const fresh = await ghGetFile(path, cfg);
+        const res = await attempt(fresh.exists ? fresh.sha : undefined);
+        return res.content?.sha || null;
+      }
+      throw err;
+    }
+  }
+
+  async function uploadFileToGitHub(repoPath, file) {
+    const buffer = await file.arrayBuffer();
+    const b64 = arrayBufferToBase64(buffer);
+    await ghPutFile(repoPath, b64, `Tải file: ${file.name}`, null);
+  }
+
+  function enqueueGitHubTask(fn) {
+    const next = ghQueue.then(fn, fn);
+    ghQueue = next.catch(() => {});
+    return next;
+  }
+
+  async function pullFromGitHub({ silent = false } = {}) {
+    const cfg = loadGitHubConfig();
+    if (!isGitHubConfigured()) return false;
+    if (!silent) showToast('⏳ Đang tải dữ liệu mới nhất từ GitHub...', 'info', 0);
+
+    const file = await ghGetFile(cfg.path, cfg);
+    if (!file.exists) {
+      lastChartsSha = null;
+      if (!silent) showToast('⚠ Chưa có file charts.json trên GitHub.', 'info');
+      return false;
+    }
+
+    const parsed = JSON.parse(base64ToUtf8(file.contentBase64));
+    if (!Array.isArray(parsed)) throw new Error('File charts.json trên GitHub không đúng định dạng mảng JSON.');
+
+    lastChartsSha = file.sha;
+    lastSyncAt = Date.now();
+    allCharts = parsed.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    await dbReplaceAll(allCharts);
+    renderGrid();
+    if (currentChartId && document.getElementById('viewModal').classList.contains('open')) {
+      if (allCharts.some(c => c.id === currentChartId)) openViewModal(currentChartId);
+      else closeModal('viewModal');
+    }
+    updateGitHubUI();
+    if (!silent) showToast(`✅ Đã tải ${allCharts.length} chart mới nhất từ GitHub!`, 'success');
+    return true;
+  }
+
+  async function pushChartsToGitHub(commitMessage = 'Cập nhật charts.json', { silent = false } = {}) {
+    if (!isGitHubConfigured()) return false;
+    const cfg = loadGitHubConfig();
+    return enqueueGitHubTask(async () => {
+      if (!silent) showToast('⏳ Đang đồng bộ lên GitHub...', 'info', 0);
+      const sorted = [...allCharts].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      const b64 = utf8ToBase64(JSON.stringify(sorted));
+      const newSha = await ghPutFile(cfg.path, b64, commitMessage, lastChartsSha, cfg);
+      lastChartsSha = newSha;
+      lastSyncAt = Date.now();
+      updateGitHubUI();
+      if (!silent) showToast('✅ Đã đồng bộ lên GitHub!', 'success');
+      return true;
+    });
+  }
+
+  function scheduleProgressSync(chartTitle = '') {
+    if (!isGitHubConfigured()) return;
+    clearTimeout(progressSyncTimer);
+    progressSyncTimer = setTimeout(() => {
+      pushChartsToGitHub(`Cập nhật tiến độ: ${chartTitle || 'chart'}`, { silent: true })
+        .then(() => showToast('☁ Đã tự lưu tiến độ móc lên GitHub', 'success', 2000))
+        .catch(err => showToast(`❌ Lỗi đồng bộ tiến độ: ${err.message}`, 'error', 4500));
+    }, 2500);
+  }
+
+  function resolveAssetUrl(path) {
+    if (!path) return '';
+    if (localPreviewMap[path]) return localPreviewMap[path];
+    return path;
+  }
+
+  async function handleAssetError(imgEl) {
+    if (!imgEl) return;
+    const path = imgEl.getAttribute('data-asset');
+    if (!path || path.startsWith('data:') || path.startsWith('blob:') || path.startsWith('http')) return;
+    const step = imgEl.dataset.fallbackStep || '0';
+    const cfg = loadGitHubConfig();
+
+    if (step === '0') {
+      imgEl.dataset.fallbackStep = '1';
+      imgEl.src = `https://raw.githubusercontent.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/${encodeURIComponent(cfg.branch)}/${ghEncodePath(path)}?t=${Date.now()}`;
+      return;
+    }
+
+    if (step === '1' && cfg.token) {
+      imgEl.dataset.fallbackStep = '2';
+      try {
+        const file = await ghGetFile(path, cfg);
+        if (file.exists && file.contentBase64) {
+          const ext = path.split('.').pop().toLowerCase();
+          const mimeMap = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' };
+          const mime = mimeMap[ext] || 'application/octet-stream';
+          const binary = atob(file.contentBase64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          const blobUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+          localPreviewMap[path] = blobUrl;
+          imgEl.src = blobUrl;
+        }
+      } catch {}
+    }
+  }
+
+  function updateGitHubUI() {
+    const connected = isGitHubConfigured();
+    const isHttp = window.location.protocol.startsWith('http');
+    if (isHttp && !connected) {
+      document.body.classList.add('public-mode');
+    } else {
+      document.body.classList.remove('public-mode');
+    }
+
+    const pullBtn = document.getElementById('ghPullBtn');
+    const cfgBtn = document.getElementById('ghConfigBtn');
+    if (pullBtn) pullBtn.style.display = connected ? 'inline-flex' : 'none';
+    if (cfgBtn) {
+      cfgBtn.textContent = connected ? '☁ Đã kết nối' : '☁ Đồng bộ GitHub';
+      cfgBtn.classList.toggle('btn-sync-connected', connected);
+    }
+
+    const statusBox = document.getElementById('ghModalStatus');
+    const manualActions = document.getElementById('ghManualActions');
+    if (statusBox && manualActions) {
+      if (connected) {
+        const cfg = loadGitHubConfig();
+        const timeStr = lastSyncAt ? ` • Đồng bộ gần nhất: ${new Date(lastSyncAt).toLocaleTimeString('vi-VN')}` : '';
+        statusBox.className = 'gh-status-box connected';
+        statusBox.innerHTML = `✅ Đang kết nối tới <strong>${escapeHtml(cfg.owner)}/${escapeHtml(cfg.repo)}</strong> (nhánh <code>${escapeHtml(cfg.branch)}</code>)${timeStr}<br>Mọi thay đổi khi Thêm / Sửa / Xóa chart sẽ tự động đẩy lên GitHub.`;
+        manualActions.style.display = 'flex';
+      } else {
+        statusBox.className = 'gh-status-box';
+        statusBox.textContent = 'Chưa kết nối GitHub. Nhập GitHub Token 1 lần để tự động đồng bộ chart & ảnh giữa máy công ty, máy ở nhà và điện thoại.';
+        manualActions.style.display = 'none';
+      }
+    }
+  }
+
+  function openGitHubModal() {
+    const cfg = loadGitHubConfig();
+    document.getElementById('ghOwner').value = cfg.owner || GH_DEFAULTS.owner;
+    document.getElementById('ghRepo').value = cfg.repo || GH_DEFAULTS.repo;
+    document.getElementById('ghBranch').value = cfg.branch || GH_DEFAULTS.branch;
+    document.getElementById('ghPath').value = cfg.path || GH_DEFAULTS.path;
+    document.getElementById('ghToken').value = cfg.token || '';
+    document.getElementById('ghToken').type = 'password';
+    updateGitHubUI();
+    document.getElementById('githubModal').classList.add('open');
+  }
+
+  function toggleTokenVisibility() {
+    const input = document.getElementById('ghToken');
+    input.type = input.type === 'password' ? 'text' : 'password';
+  }
+
+  async function connectGitHub() {
+    const cfg = {
+      owner: document.getElementById('ghOwner').value.trim(),
+      repo: document.getElementById('ghRepo').value.trim(),
+      branch: document.getElementById('ghBranch').value.trim() || 'main',
+      path: document.getElementById('ghPath').value.trim() || 'charts.json',
+      token: document.getElementById('ghToken').value.trim()
+    };
+
+    if (!cfg.owner || !cfg.repo || !cfg.token) {
+      alert('Vui lòng nhập đầy đủ Owner, Repo và GitHub Token!');
+      return;
+    }
+
+    const btn = document.getElementById('ghConnectBtn');
+    const oldText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ Đang kiểm tra...';
+
+    try {
+      const repoUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}?_t=${Date.now()}`;
+      const repoInfo = await ghFetchJson(repoUrl, {}, cfg.token);
+      if (repoInfo.permissions && repoInfo.permissions.push === false) {
+        throw new Error('Token chỉ có quyền đọc. Hãy bật quyền Contents: Read and write cho repo này.');
+      }
+
+      const wasConnected = isGitHubConfigured();
+      const localBefore = [...allCharts];
+      saveGitHubConfig(cfg);
+      lastChartsSha = null;
+      updateGitHubUI();
+
+      // Kiểm tra dữ liệu trên GitHub và gộp thông minh lần đầu nếu máy offline đang có chart mới hơn
+      const remoteFile = await ghGetFile(cfg.path, cfg);
+      let remoteCharts = [];
+      if (remoteFile.exists) {
+        lastChartsSha = remoteFile.sha;
+        const parsed = JSON.parse(base64ToUtf8(remoteFile.contentBase64));
+        if (Array.isArray(parsed)) remoteCharts = parsed;
+      }
+
+      if (!wasConnected && !window.location.protocol.startsWith('http') && localBefore.length > 0) {
+        const mergedMap = new Map();
+        for (const r of remoteCharts) if (r?.id) mergedMap.set(r.id, r);
+        let hasLocalNewer = false;
+        for (const l of localBefore) {
+          if (!l?.id) continue;
+          const r = mergedMap.get(l.id);
+          if (!r || (l.updatedAt || 0) > (r.updatedAt || 0)) {
+            mergedMap.set(l.id, l);
+            hasLocalNewer = true;
+          }
+        }
+        allCharts = Array.from(mergedMap.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        await dbReplaceAll(allCharts);
+        renderGrid();
+        if (hasLocalNewer) {
+          await pushChartsToGitHub('Gộp & đồng bộ dữ liệu từ máy nội bộ', { silent: true });
+          showToast(`✅ Đã kết nối & tự gộp ${allCharts.length} chart lên GitHub!`, 'success', 4000);
+        } else {
+          lastSyncAt = Date.now();
+          showToast(`✅ Đã kết nối & tải ${allCharts.length} chart từ GitHub!`, 'success', 3500);
+        }
+      } else if (remoteFile.exists) {
+        lastSyncAt = Date.now();
+        allCharts = remoteCharts.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        await dbReplaceAll(allCharts);
+        renderGrid();
+        showToast(`✅ Đã kết nối & tải ${allCharts.length} chart từ GitHub!`, 'success', 3500);
+      } else {
+        await pushChartsToGitHub('Khởi tạo charts.json', { silent: true });
+        showToast('✅ Đã kết nối & tạo charts.json trên GitHub!', 'success', 3500);
+      }
+
+      updateGitHubUI();
+      closeModal('githubModal');
+    } catch (err) {
+      alert('❌ Không thể kết nối GitHub:\n' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = oldText;
+    }
+  }
+
+  async function manualPullFromGitHub(closeAfter = false) {
+    try {
+      await pullFromGitHub({ silent: false });
+      if (closeAfter) closeModal('githubModal');
+    } catch (err) {
+      showToast(`❌ Lỗi tải từ GitHub: ${err.message}`, 'error', 5000);
+    }
+  }
+
+  async function manualPushToGitHub() {
+    try {
+      await pushChartsToGitHub('Đồng bộ thủ công charts.json', { silent: false });
+      closeModal('githubModal');
+    } catch (err) {
+      showToast(`❌ Lỗi đẩy lên GitHub: ${err.message}`, 'error', 5000);
+    }
+  }
+
+  function disconnectGitHub() {
+    if (!confirm('Bạn có chắc muốn ngắt kết nối đồng bộ GitHub trên trình duyệt này không?')) return;
+    const cfg = loadGitHubConfig();
+    cfg.token = '';
+    saveGitHubConfig(cfg);
+    lastChartsSha = null;
+    lastSyncAt = null;
+    updateGitHubUI();
+    closeModal('githubModal');
+    showToast('🔌 Đã ngắt kết nối GitHub', 'info');
   }
 
   function escapeHtml(str = '') {
@@ -1126,7 +1770,7 @@ H2: (ch2, 2F, ch2, slst) x 5"></div>
     grid.innerHTML = filtered.map(c => {
       const stInfo = STATUS_MAP[c.status] || STATUS_MAP.todo;
       const imgHtml = c.coverImage
-        ? `<img class="card-img" loading="lazy" src="${c.coverImage}" alt="${escapeHtml(c.title)}" />`
+        ? `<img class="card-img" loading="lazy" src="${escapeHtml(resolveAssetUrl(c.coverImage))}" data-asset="${escapeHtml(c.coverImage)}" onerror="handleAssetError(this)" alt="${escapeHtml(c.title)}" />`
         : `<div class="card-img">🧶 Chưa có ảnh</div>`;
 
       return `
@@ -1204,45 +1848,90 @@ function removeEditingRef(idx) {
       return;
     }
 
-    const id = document.getElementById('chartId').value || String(Date.now());
-    const existing = allCharts.find(c => c.id === id);
-
-    let coverImage = existing ? existing.coverImage : '';
-    const coverFile = document.getElementById('fCover').files[0];
-    if (coverFile) coverImage = 'images/' + coverFile.name;
-
-    let refFiles = [...editingRefFiles];
-    const newRefs = document.getElementById('fRefs').files;
-    for (const file of newRefs) {
-      refFiles.push({
-        name: file.name,
-        type: file.type,
-        dataUrl: 'images/' + file.name
-      });
+    const saveBtn = document.getElementById('saveChartBtn');
+    const oldBtnText = saveBtn ? saveBtn.textContent : 'Lưu Chart';
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = isGitHubConfigured() ? '⏳ Đang lưu lên GitHub...' : '⏳ Đang lưu...';
     }
 
-    const record = {
-      id,
-      title,
-      category: document.getElementById('fCategory').value,
-      status: document.getElementById('fStatus').value,
-      hook: document.getElementById('fHook').value.trim(),
-      yarn: document.getElementById('fYarn').value.trim(),
-      coverImage,
-      refFiles,
-      patternText: getPatternEditorValue(),
-      hideCheckboxes: document.getElementById('fHideCheckboxes').checked,
-      notes: document.getElementById('fNotes').value.trim(),
-      checkedLines: existing ? (existing.checkedLines || []) : [],
-      collapsedSections: existing ? (existing.collapsedSections || []) : [],
-      rowCounter: existing ? (existing.rowCounter || 0) : 0,
-      updatedAt: Date.now()
-    };
+    try {
+      const id = document.getElementById('chartId').value || String(Date.now());
+      const existing = allCharts.find(c => c.id === id);
 
-    await dbPut(record);
-    closeModal('formModal');
-    await loadAndRender();
-    if (currentChartId === id) openViewModal(id);
+      let coverImage = existing ? existing.coverImage : '';
+      const coverFile = document.getElementById('fCover').files[0];
+      const filesToUpload = [];
+      if (coverFile) {
+        coverImage = 'images/' + coverFile.name;
+        localPreviewMap[coverImage] = URL.createObjectURL(coverFile);
+        filesToUpload.push({ path: coverImage, file: coverFile });
+      }
+
+      let refFiles = [...editingRefFiles];
+      const newRefs = document.getElementById('fRefs').files;
+      for (const file of newRefs) {
+        const refPath = 'images/' + file.name;
+        localPreviewMap[refPath] = URL.createObjectURL(file);
+        filesToUpload.push({ path: refPath, file });
+        refFiles.push({
+          name: file.name,
+          type: file.type,
+          dataUrl: refPath
+        });
+      }
+
+      const record = {
+        id,
+        title,
+        category: document.getElementById('fCategory').value,
+        status: document.getElementById('fStatus').value,
+        hook: document.getElementById('fHook').value.trim(),
+        yarn: document.getElementById('fYarn').value.trim(),
+        coverImage,
+        refFiles,
+        patternText: getPatternEditorValue(),
+        hideCheckboxes: document.getElementById('fHideCheckboxes').checked,
+        notes: document.getElementById('fNotes').value.trim(),
+        checkedLines: existing ? (existing.checkedLines || []) : [],
+        collapsedSections: existing ? (existing.collapsedSections || []) : [],
+        rowCounter: existing ? (existing.rowCounter || 0) : 0,
+        updatedAt: Date.now()
+      };
+
+      const idx = allCharts.findIndex(c => c.id === id);
+      if (idx >= 0) allCharts[idx] = record;
+      else allCharts.unshift(record);
+      allCharts.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+      await dbPut(record);
+      renderGrid();
+
+      if (isGitHubConfigured()) {
+        try {
+          if (filesToUpload.length) {
+            if (saveBtn) saveBtn.textContent = `⏳ Đang tải ${filesToUpload.length} file lên GitHub...`;
+            for (const item of filesToUpload) {
+              await uploadFileToGitHub(item.path, item.file);
+            }
+          }
+          if (saveBtn) saveBtn.textContent = '⏳ Đang cập nhật charts.json...';
+          const actionLabel = existing ? 'Cập nhật chart' : 'Thêm chart';
+          await pushChartsToGitHub(`${actionLabel}: ${title}`, { silent: true });
+          showToast(`✅ Đã lưu & đồng bộ "${title}" lên GitHub!`, 'success');
+        } catch (err) {
+          showToast(`⚠ Đã lưu trên máy, nhưng chưa đồng bộ GitHub: ${err.message}`, 'error', 6000);
+        }
+      }
+
+      closeModal('formModal');
+      if (currentChartId === id) openViewModal(id);
+    } finally {
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = oldBtnText;
+      }
+    }
   }
 
   // Modal Xem Chi Tiết
@@ -1326,7 +2015,7 @@ function removeEditingRef(idx) {
     document.getElementById('viewContent').innerHTML = `
       <div class="viewer-top">
         ${c.coverImage
-          ? `<img class="viewer-cover" src="${c.coverImage}" alt="Cover" />`
+          ? `<img class="viewer-cover" src="${escapeHtml(resolveAssetUrl(c.coverImage))}" data-asset="${escapeHtml(c.coverImage)}" onerror="handleAssetError(this)" alt="Cover" />`
           : `<div class="viewer-cover" style="display:flex;align-items:center;justify-content:center;color:var(--text-muted)">Chưa có ảnh</div>`}
         <div>
           <div style="display:flex; gap:8px; margin-bottom:8px;">
@@ -1354,7 +2043,7 @@ function removeEditingRef(idx) {
 
     const floatBox = document.getElementById('floatingCover');
 if (c.coverImage) {
-  floatBox.innerHTML = `<img src="${c.coverImage}" alt="${escapeHtml(c.title)}" />`;
+  floatBox.innerHTML = `<img src="${escapeHtml(resolveAssetUrl(c.coverImage))}" data-asset="${escapeHtml(c.coverImage)}" onerror="handleAssetError(this)" alt="${escapeHtml(c.title)}" />`;
   floatBox.style.display = 'block';
 } else {
   floatBox.style.display = 'none';
@@ -1370,6 +2059,7 @@ if (c.coverImage) {
   else set.add(secIdx);
   c.collapsedSections = Array.from(set);
   await dbPut(c);
+  scheduleProgressSync(c.title);
 }
   async function toggleLine(idx) {
     const c = allCharts.find(item => item.id === currentChartId);
@@ -1380,6 +2070,7 @@ if (c.coverImage) {
     c.checkedLines = Array.from(set);
     await dbPut(c);
     openViewModal(currentChartId);
+    scheduleProgressSync(c.title);
   }
 
   async function resetChecks() {
@@ -1388,6 +2079,7 @@ if (c.coverImage) {
     c.checkedLines = [];
     await dbPut(c);
     openViewModal(currentChartId);
+    scheduleProgressSync(c.title);
   }
 
   async function updateCounter(delta, reset = false) {
@@ -1401,9 +2093,10 @@ if (c.coverImage) {
   function openAttachment(index) {
     const c = allCharts.find(item => item.id === currentChartId);
     if (c && c.refFiles && c.refFiles[index]) {
-      const url = c.refFiles[index].dataUrl;
-      if (url.startsWith('data:')) openDataUrlInNewTab(url);
-      else window.open(url, '_blank');
+      const rawUrl = c.refFiles[index].dataUrl;
+      const resolved = resolveAssetUrl(rawUrl);
+      if (resolved.startsWith('data:')) openDataUrlInNewTab(resolved);
+      else window.open(resolved, '_blank');
     }
   }
 
@@ -1416,11 +2109,18 @@ if (c.coverImage) {
   }
 
   async function deleteCurrentChart() {
+    const target = allCharts.find(item => item.id === currentChartId);
     if (!confirm('Bạn có chắc muốn xóa chart này không?')) return;
-    await dbDelete(currentChartId);
+    const delId = currentChartId;
+    allCharts = allCharts.filter(c => c.id !== delId);
+    await dbDelete(delId);
     currentChartId = null;
     closeModal('viewModal');
-    await loadAndRender();
+    renderGrid();
+    if (isGitHubConfigured()) {
+      pushChartsToGitHub(`Xóa chart: ${target?.title || delId}`)
+        .catch(err => showToast(`❌ Đã xóa trên máy nhưng chưa đồng bộ GitHub: ${err.message}`, 'error', 5000));
+    }
   }
 
   function closeModal(id) {
@@ -1429,7 +2129,7 @@ if (c.coverImage) {
 
   // Sao lưu & Khôi phục JSON
   async function exportData() {
-    const data = await dbGetAll();
+    const data = allCharts.length ? [...allCharts].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)) : await dbGetAll();
     const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -1445,13 +2145,22 @@ if (c.coverImage) {
       try {
         const items = JSON.parse(reader.result);
         if (!Array.isArray(items)) throw new Error();
+        const map = new Map(allCharts.map(c => [c.id, c]));
         for (const item of items) {
-          if (item.id && item.title) await dbPut(item);
+          if (item.id && item.title) {
+            map.set(item.id, item);
+            await dbPut(item);
+          }
         }
-        await loadAndRender();
-        alert(`Đã khôi phục thành công ${items.length} chart!`);
-      } catch {
-        alert('File backup không hợp lệ!');
+        allCharts = Array.from(map.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        renderGrid();
+        if (isGitHubConfigured()) {
+          await pushChartsToGitHub(`Khôi phục ${items.length} chart từ JSON`);
+        } else {
+          alert(`Đã khôi phục thành công ${items.length} chart!`);
+        }
+      } catch (err) {
+        alert('File backup không hợp lệ hoặc lỗi đồng bộ: ' + (err.message || ''));
       }
       e.target.value = '';
     };
@@ -1496,29 +2205,61 @@ if (c.coverImage) {
 // Bấm phím Esc để đóng cửa sổ đang mở
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (document.getElementById('formModal').classList.contains('open')) {
+    if (document.getElementById('githubModal').classList.contains('open')) {
+      closeModal('githubModal');
+    } else if (document.getElementById('formModal').classList.contains('open')) {
       closeModal('formModal');
     } else if (document.getElementById('viewModal').classList.contains('open')) {
       closeModal('viewModal');
     }
   }
 });
+
   // Khởi chạy
-  if (window.location.protocol.startsWith('http')) {
-  document.body.classList.add('public-mode');
-  fetch('charts.json?t=' + Date.now())
-    .then(res => res.json())
-    .then(data => {
-      allCharts = data.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-      renderGrid();
-    })
-    .catch(() => {
-      document.getElementById('chartGrid').innerHTML =
-        '<div class="empty-state" style="grid-column:1/-1">Chưa có file dữ liệu <strong>charts.json</strong>.</div>';
-    });
-} else {
-  initDB().then(loadAndRender);
-}
+  async function bootstrapApp() {
+    try {
+      await initDB();
+    } catch {}
+
+    updateGitHubUI();
+
+    if (isGitHubConfigured()) {
+      // Hiển thị nhanh dữ liệu cache trên máy (nếu có), sau đó kéo bản mới nhất từ GitHub
+      if (db) {
+        allCharts = await dbGetAll();
+        if (allCharts.length) renderGrid();
+      }
+      try {
+        await pullFromGitHub({ silent: true });
+        showToast(`☁ Đã đồng bộ ${allCharts.length} chart mới nhất từ GitHub`, 'success', 2400);
+      } catch (err) {
+        if (!allCharts.length && window.location.protocol.startsWith('http')) {
+          try {
+            const res = await fetch('charts.json?t=' + Date.now());
+            const data = await res.json();
+            allCharts = data.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            renderGrid();
+          } catch {}
+        }
+        showToast(`⚠ Không tải được từ GitHub (${err.message}). Đang hiển thị bản lưu trên máy.`, 'error', 5000);
+      }
+    } else if (window.location.protocol.startsWith('http')) {
+      fetch('charts.json?t=' + Date.now())
+        .then(res => res.json())
+        .then(data => {
+          allCharts = data.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          renderGrid();
+        })
+        .catch(() => {
+          document.getElementById('chartGrid').innerHTML =
+            '<div class="empty-state" style="grid-column:1/-1">Chưa có file dữ liệu <strong>charts.json</strong>.</div>';
+        });
+    } else {
+      await loadAndRender();
+    }
+  }
+
+  bootstrapApp();
 </script>
 </body>
 </html>
